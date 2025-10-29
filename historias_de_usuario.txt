@@ -1,0 +1,179 @@
+Estructura basica Gherkin:
+
+Feature: [Nombre de la funcionalidad]
+
+  Scenario: [Descripción del caso]
+    Given [contexto/estado inicial]
+    When [acción que realiza el usuario]
+    And [otra acción]
+    Then [resultado esperado]
+    And [otra validación]
+
+
+
+
+Formato con Scenario Outline:
+
+Feature: [Nombre de la funcionalidad]
+
+  Scenario Outline: [Descripción con <parametro>]
+    Given [contexto]
+    When [acción con <parametro1>]
+    And [acción con <parametro2>]
+    Then [resultado con <parametro3>]
+
+  Examples:
+    | parametro1 | parametro2 | parametro3 |
+    | valor1     | valor2     | valor3     |
+    | valor4     | valor5     | valor6     |
+
+
+
+ejemplo:
+
+
+Feature: Registro de nuevos usuarios
+  Como cliente nuevo de la aplicacion APK
+  Quiero registrar mis datos en un formulario
+  Para poder ingresar a la aplicacion
+
+  Background:
+    Given estoy en la pantalla de login de APK
+
+  Scenario: Acceder al formulario de registro
+    When hago click en el boton "Registrar nuevo usuario"
+    Then visualizo el formulario de registro
+    And visualizo los campos "nombre", "email" y "contraseña"
+
+  Scenario Outline: Registro de usuario - <tipo>
+    Given estoy en el formulario de registro
+    When ingreso nombre "<nombre>"
+    And ingreso email "<email>"
+    And ingreso contraseña "<contraseña>"
+    And hago click en el boton "Crear cuenta"
+    Then visualizo el mensaje "<mensaje>"
+    And el campo "<campo_error>" tiene borde rojo          ← Agregar
+    And el boton "Crear cuenta" esta "<estado_boton>"      ← Agregar
+
+  Examples:
+    | tipo                    | nombre  | email              | contraseña | mensaje                              | campo_error | estado_boton |
+    | exitoso                 | Juan    | juan@email.com     | pass123    | "Cuenta creada exitosamente"         |              |              |
+    | email invalido          | Juan    | correosinformato   | pass123    | "Formato de email invalido"          |              |              |
+    | email ya registrado     | Juan    | existe@email.com   | pass123    | "El email ya esta registrado"        |              |              |
+    | contraseña corta        | Juan    | juan@email.com     | 123        | "La contraseña debe tener minimo 6"  |              |              |
+    | campos vacios           |         |                    |            | "Complete todos los campos"          |              |              |
+
+
+
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+El siguiente sitio web es el que usaremos en el resto de la cursada:
+https://clockify.me/
+
+Adjunto a esta actividad te dejamos un pequeño documento de como funciona y como armar los primeros datos. 
+
+Te pedimos que armes casos de prueba en Gherkin para estas funcionalidades:
+Registro
+Login
+Crear workspace
+Crear proyecto
+1. Escribir en Gherkin por lo menos 5 casos de prueba de cada sección. 
+Organizarlos en features separados (por funcionalidad) y taguearlos según corresponda
+
+IMPORTANTE: Considerar la reutilización de steps.
+
+Trabajo práctico de entrega obligatoria.
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+@registro @clockify
+Feature: Registro de nuevos usuarios en Clockify
+  Como nuevo usuario de Clockify
+  Quiero poder registrarme en la plataforma
+  Para acceder a las funcionalidades de seguimiento de tiempo
+
+  Background:
+    Given estoy en la pagina principal de Clockify
+
+  # Scenario 1: Flujo completo happy path
+  
+  @smoke @happy-path
+  Scenario: Acceder al formulario de registro desde login
+    Given estoy en la pantalla de login
+    When hago click en el enlace "Sign up"
+    Then visualizo la pantalla de registro
+    And visualizo el campo "email"
+    And visualizo el campo "contraseña"
+    And visualizo el boton "Crear cuenta"
+
+  @smoke @happy-path
+  Scenario: Registro exitoso con verificacion de email
+    Given estoy en la pantalla de registro
+    When ingreso "manuel.lopez" en el campo "usuario"
+    And ingreso "rexdaro@gmail.com" en el campo "email"
+    And ingreso "123456789" en el campo "contraseña"
+    And acepto los terminos y condiciones
+    And hago click en el boton "Crear cuenta"
+    Then visualizo el captcha de verificacion humana
+
+  @happy-path
+  Scenario: Completar captcha y verificacion de email
+    Given he completado el formulario de registro correctamente
+    And visualizo el captcha
+    When resuelvo el captcha correctamente
+    And hago click en el boton "Continue"
+    Then visualizo la pantalla de verificacion de email
+    And visualizo el mensaje "Enviamos un codigo a rexdaro@gmail.com"
+    And visualizo el campo "codigo de verificacion"
+
+  @happy-path
+  Scenario: Verificar email con codigo correcto
+    Given estoy en la pantalla de verificacion de email
+    And recibi el codigo de verificacion en mi email
+    When ingreso el codigo "123456" en el campo "codigo de verificacion"
+    And hago click en el boton "Verify"
+    Then visualizo el mensaje "Cuenta creada exitosamente"
+    And visualizo el dashboard de Clockify
+    And visualizo el mensaje de bienvenida "Bienvenido, manuel"
+  
+
+
+  # Scenario Outline: Casos de validacion
+
+  @validaciones @positive
+  Scenario: Registro exitoso con datos completos
+    Given   estoy en la pantalla de registro
+    When    ingreso "manuel" en el campo "usuario"
+    And     ingreso "rexdaro@gmail.com" en el campo "email"
+    And     ingreso "123456789" en el campo "contraseña"    
+    And     hago click en el boton "Crear cuenta"
+    Then    visualizo el captcha de verificacion humana
+    And     NO visualizo mensajes de error
+    And     todos los campos mantienen los valores ingresados
+
+  @validaciones @data-driven @negative
+  Scenario Outline: Validacion de campos en registro - <tipo>
+    Given    estoy en la pantalla de registro
+    When     ingreso "<usuario>" en el campo "usuario"
+    And      ingreso "<correo electronico>" en el campo "email"
+    And      ingreso "<contraseña>" en el campo "contraseña"
+    And      hago click en el boton "Crear cuenta"
+    Then     veo el mensaje "<mensaje>"
+    And      el campo "<campo_error>" tiene borde rojo         
+    And      el boton "Crear cuenta" esta "<estado_boton>"     
+
+  Examples:
+    | tipo                      | usuario               | correo electronico      | contraseña      | mensaje                                                                                                  | campo_error  | estado_boton |
+    | correcto                  | manuel                | rexdaro@gmail.com       | 123456789       | los datos ingresados son correctos, ahora verifique con su correo electronico                            |  N/A         | habilitado   |
+    | usuario vacio             |                       | rexdaro@gmail.com       | 123456789       | por favor ingrese un nombre de usuario                                                                   | usuario      | habilitado   |
+    | correo vacio              | manuel                |                         | 123456789       | por favor ingrese un correo electronico                                                                  | correo       | habilitado   |
+    | correo electronico en uso | manuel                | manuel@gmail.com        | 123456789       | el correo electronico que ingreso ya esta en uso, por favor utilize otro                                 | correo       | habilitado   |
+    | contraseña invalida       | manuel                | rexdaro@gmail.com       | 123             | la contraseña que ingresó es invalida, asegurese de que la contrañsea tiene que ser mayor a 6 digitos    | contraseña   | habilitado   |
+    | contraseña vacia          | manuel                | rexdaro@gmail.com       |                 | ingrese una contraseña por favor                                                                         | contraseña   | habilitado   |
+
+
